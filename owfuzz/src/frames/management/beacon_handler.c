@@ -9,12 +9,7 @@ static struct packet beacon_create(struct ether_addr bssid,
                                    struct ether_addr smac,
                                    struct ether_addr dmac,
                                    struct packet *recv_pkt) {
-  (void)smac;
-  (void)dmac;
-  (void)recv_pkt;
-  /* --- temporary log message to confirm that the path taken by the
-         fuzzer to create a beacon was the new one with register --- */
-  fuzz_logger_log(FUZZ_LOG_INFO, "registry path for (fuzzed) beacon");
+    (void)smac; (void)dmac; (void)recv_pkt;
     return create_beacon(bssid, 0, NULL);
 }
 
@@ -23,9 +18,6 @@ static struct packet beacon_create_default(struct ether_addr bssid,
                                            struct ether_addr dmac,
                                            struct packet *recv_pkt) {
     (void)smac; (void)dmac; (void)recv_pkt;
-  /* --- temporary log message to confirm that the path taken to
-         create a beacon was the new one with register --- */
-  fuzz_logger_log(FUZZ_LOG_INFO, "registry path for beacon");
     return create_ap_beacon(bssid, 0, fuzzing_opt.auth_type);
 }
 
