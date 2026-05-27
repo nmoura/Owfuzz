@@ -10,8 +10,8 @@ CFLAGS+= -g
 SUBDIRS = frames common procedures
 
 FRAMEOBJ = 	./common/queue.o ./common/config.o ./common/pcap_log.o ./common/log.o \
-			./common/mac_addr.o ./frames/frame.o ./frames/80211_packet_common.o \
-			./frames/management/beacon.o ./frames/management/ies_creator.o \
+			./common/mac_addr.o ./frames/frame.o ./frames/frame_handler.o ./frames/80211_packet_common.o \
+			./frames/management/beacon.o ./frames/management/beacon_handler.o ./frames/management/ies_creator.o \
 			./frames/management/probe_response.o ./frames/management/association_response.o ./frames/management/reassociation_response.o \
 			./frames/management/timing_advertisement.o ./frames/management/authentication.o ./frames/management/action.o ./frames/management/deauthentication.o \
 			./frames/management/disassociation.o ./frames/management/action_no_ack.o ./frames/management/association_request.o \

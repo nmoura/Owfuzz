@@ -25,12 +25,16 @@
 #include "osdep_wifi_transmit.h"
 #include "./management/ies_creator.h"
 #include "../common/log.h"
+#include "frame_handler.h"
 
 extern fuzzing_option fuzzing_opt;
 
 const char *return_frame_type(uint8_t frame_type)
 {
-	switch (frame_type)
+        const frame_handler_t *h = frame_lookup(frame_type);
+        if (h && h->name) return h->name;
+
+        switch (frame_type)
 	{
 	// management
 	case IEEE80211_TYPE_ASSOCRES: // AP
@@ -133,19 +137,26 @@ const char *return_frame_type(uint8_t frame_type)
 /*
 	Return a pkt frame - fuzzed
 */
-struct packet get_frame(uint8_t frame_type, struct ether_addr bssid, struct ether_addr smac, struct ether_addr dmac, struct packet *recv_pkt)
-{
-	struct packet pkt = {0};
+struct packet get_frame(uint8_t frame_type, struct ether_addr bssid,
+                        struct ether_addr smac, struct ether_addr dmac,
+                        struct packet *recv_pkt) {
 
-	// fuzzing_opt.fuzz_pkt_num++;
-	if (recv_pkt)
-	{
-		pkt.channel = recv_pkt->channel;
-	}
+        struct packet pkt = {0};
 
-	fuzzing_opt.current_frame = frame_type;
+        if (recv_pkt)
+            pkt.channel = recv_pkt->channel;
 
-	// fuzz_logger_log(FUZZ_LOG_INFO, "[%s:%d] frame_type: %x (%s)", __FILE__, __LINE__, frame_type, return_frame_type(frame_type));
+        fuzzing_opt.current_frame = frame_type;
+
+        /* --- registry path: try a registered handler first --- */
+        const frame_handler_t *h = frame_lookup(frame_type);
+        if (h && h->create) {
+            return h->create(bssid, smac, dmac, recv_pkt);
+        }
+        /* --- fall through to legacy switch below;
+               this is required for the frames not yet migrated to registry --- */
+
+        // fuzz_logger_log(FUZZ_LOG_INFO, "[%s:%d] frame_type: %x (%s)", __FILE__, __LINE__, frame_type, return_frame_type(frame_type));
 	switch (frame_type)
 	{
 	// management
@@ -290,12 +301,22 @@ struct packet get_frame(uint8_t frame_type, struct ether_addr bssid, struct ethe
 	return pkt;
 }
 
-struct packet get_default_frame(uint8_t frame_type, struct ether_addr bssid, struct ether_addr smac, struct ether_addr dmac, struct packet *recv_pkt)
-{
-	struct packet pkt = {0};
-	struct ieee_hdr *hdr;
+struct packet get_default_frame(uint8_t frame_type, struct ether_addr bssid,
+                                 struct ether_addr smac, struct ether_addr dmac,
+                                 struct packet *recv_pkt) {
 
-	switch (frame_type)
+        struct packet pkt = {0};
+        struct ieee_hdr *hdr;
+
+        /* --- registry path: try a registered handler first --- */
+        const frame_handler_t *h = frame_lookup(frame_type);
+        if (h && h->create_default) {
+            return h->create_default(bssid, smac, dmac, recv_pkt);
+        }
+        /* --- fall through to legacy switch below;
+               this is required for the frames not yet migrated to registry --- */
+
+        switch (frame_type)
 	{
 	// management
 	case IEEE80211_TYPE_ASSOCRES: // AP
